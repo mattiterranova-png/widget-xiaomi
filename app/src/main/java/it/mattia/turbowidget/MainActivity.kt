@@ -42,11 +42,15 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        updateStatus()
+    }
+
+    private fun updateStatus() {
         status.text = if (Device.hasShizuku()) "Shizuku collegato ✅" else "Shizuku non collegato ❌"
     }
 
     override fun onWindowFocusChanged(focus: Boolean) {
         super.onWindowFocusChanged(focus)
-        if (focus) onResume()
+        if (focus) updateStatus()
     }
 }

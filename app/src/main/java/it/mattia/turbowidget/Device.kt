@@ -44,8 +44,15 @@ object Device {
             .maxOrNull()
     }
 
-    fun isTurbo(c: Context): Boolean =
-        Settings.System.getString(c.contentResolver, "power_mode") == "high"
+    // Vendor key: some Android versions refuse direct reads, so fall back to the shell.
+    fun isTurbo(c: Context): Boolean {
+        val value = try {
+            Settings.System.getString(c.contentResolver, "power_mode")
+        } catch (e: SecurityException) {
+            shell("settings get system power_mode")?.trim()
+        }
+        return value == "high"
+    }
 
     /** True only if the setting reads back with the requested value. */
     fun setTurbo(on: Boolean): Boolean {
