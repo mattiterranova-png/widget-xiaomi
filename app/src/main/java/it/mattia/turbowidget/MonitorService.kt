@@ -35,7 +35,7 @@ class MonitorService : Service() {
         val toggle = intent?.action == TOGGLE
         worker.removeCallbacks(tick)
         worker.post {
-            if (toggle && !Device.setTurbo(!Device.isTurbo(this))) main.post {
+            if (toggle && !Device.setTurbo(this, !Device.isTurbo(this))) main.post {
                 Toast.makeText(this, "Non riuscito: controlla Shizuku", Toast.LENGTH_LONG).show()
             }
             refresh()

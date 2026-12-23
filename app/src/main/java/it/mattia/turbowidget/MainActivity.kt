@@ -33,6 +33,25 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(64, 96, 64, 96)
             addView(status); addView(allow); addView(start)
+            addView(label("Il turbo non funziona? Insegnalo all'app"))
+            val result = label("Parti con la modalità prestazioni SPENTA").apply { setTextIsSelectable(true) }
+            fun run(job: () -> String) {
+                result.text = "Un attimo..."
+                Thread {
+                    val message = job()
+                    runOnUiThread { result.text = message }
+                }.start()
+            }
+            fun button(title: String, action: () -> Unit) =
+                addView(Button(context).apply { text = title; setOnClickListener { action() } })
+            button("1. Memorizza (spenta)") { run { Learn.saveBefore(applicationContext) } }
+            button("Apri impostazioni batteria") {
+                try { startActivity(Intent(Intent.ACTION_POWER_USAGE_SUMMARY)) }
+                catch (e: Exception) { result.text = "Aprile a mano da Impostazioni → Batteria" }
+            }
+            button("2. Confronta (accesa)") { run { Learn.compare(applicationContext) } }
+            addView(result)
+
             addView(label("Tocca uno stile per usarlo"))
         }
         val names = mutableMapOf<Style, TextView>()

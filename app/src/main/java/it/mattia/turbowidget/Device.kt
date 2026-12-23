@@ -14,7 +14,7 @@ object Device {
     } catch (e: Exception) { false }
 
     /** Runs a command with shell privileges. Returns null on failure. */
-    private fun shell(cmd: String): String? {
+    fun shell(cmd: String): String? {
         if (!hasShizuku()) return null
         return try {
             // newProcess is private in API 13, so it is called through reflection.
@@ -46,6 +46,7 @@ object Device {
 
     // Vendor key: some Android versions refuse direct reads, so fall back to the shell.
     fun isTurbo(c: Context): Boolean {
+        Learn.rules(c).firstOrNull()?.let { return Learn.get(it) == it.on }
         val value = try {
             Settings.System.getString(c.contentResolver, "power_mode")
         } catch (e: SecurityException) {
@@ -54,8 +55,15 @@ object Device {
         return value == "high"
     }
 
-    /** True only if the setting reads back with the requested value. */
-    fun setTurbo(on: Boolean): Boolean {
+    /** True only if the first value reads back as requested. */
+    fun setTurbo(c: Context, on: Boolean): Boolean {
+        val rules = Learn.rules(c)
+        if (rules.isNotEmpty()) {
+            rules.forEach { Learn.put(it, if (on) it.on else it.off) }
+            val first = rules.first()
+            val wanted = if (on) first.on else first.off
+            return Learn.get(first) == (wanted ?: "null")
+        }
         val value = if (on) "high" else "middle"
         shell("settings put system power_mode $value") ?: return false
         return shell("settings get system power_mode")?.trim() == value
