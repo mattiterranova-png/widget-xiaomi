@@ -18,7 +18,7 @@ class MonitorService : Service() {
         }
     }
 
-    private fun refresh() = TurboWidgetProvider.render(this, Device.cpuTemp())
+    private fun refresh() = Widgets.render(this, Device.cpuTemp())
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val nm = getSystemService(NotificationManager::class.java)

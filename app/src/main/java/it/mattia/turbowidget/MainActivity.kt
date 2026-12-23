@@ -28,16 +28,42 @@ class MainActivity : Activity() {
             text = "Avvia monitoraggio"
             setOnClickListener { startForegroundService(Intent(context, MonitorService::class.java)) }
         }
-        setContentView(LinearLayout(this).apply {
+        val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(64, 64, 64, 64)
-            setBackgroundColor(Color.parseColor("#0E1018"))
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(64, 96, 64, 96)
             addView(status); addView(allow); addView(start)
+            addView(label("Tocca uno stile per usarlo"))
+        }
+        val names = mutableMapOf<Style, TextView>()
+        fun mark() = names.forEach { (s, t) ->
+            t.text = if (s == Widgets.style(this)) "✅ ${s.title}" else s.title
+        }
+        val d = resources.displayMetrics.density
+        for (s in Style.values()) {
+            val name = label(s.title)
+            names[s] = name
+            val preview = ImageView(this).apply {
+                setImageBitmap(Renderer.draw(s, (300 * d).toInt(), (150 * d).toInt(), 52f, 33f, true))
+                contentDescription = s.title
+                setOnClickListener { Widgets.setStyle(context, s); mark() }
+            }
+            column.addView(name)
+            column.addView(preview, LinearLayout.LayoutParams((300 * d).toInt(), (150 * d).toInt()))
+        }
+        mark()
+        setContentView(ScrollView(this).apply {
+            setBackgroundColor(Color.parseColor("#3A4155"))
+            addView(column)
         })
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 2)
+    }
+
+    private fun label(value: String) = TextView(this).apply {
+        text = value; textSize = 16f; gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+        setPadding(0, 40, 0, 16)
     }
 
     override fun onResume() {
