@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="14dp" android:background="@drawable/card">
+    <LinearLayout android:id="@+id/gauges" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
+        <ImageView android:id="@+id/cpu" android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="1" android:contentDescription="CPU" />
+        <ImageView android:id="@+id/battery" android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="1" android:contentDescription="Batteria" />
+    </LinearLayout>
+    <TextView android:id="@+id/turbo" android:layout_width="match_parent" android:layout_height="40dp"
+        android:layout_marginTop="8dp" android:gravity="center" android:textColor="#FFFFFF"
+        android:textSize="14sp" android:textStyle="bold" android:background="@drawable/btn_off"
+        android:text="TURBO" />
+</LinearLayout>

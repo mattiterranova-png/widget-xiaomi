@@ -1,0 +1,56 @@
+package it.mattia.turbowidget
+
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.os.BatteryManager
+import android.provider.Settings
+import rikka.shizuku.Shizuku
+
+object Device {
+    fun hasShizuku(): Boolean = try {
+        Shizuku.pingBinder() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+    } catch (e: Exception) { false }
+
+    /** Runs a command with shell privileges. Returns null on failure. */
+    private fun shell(cmd: String): String? {
+        if (!hasShizuku()) return null
+        return try {
+            // newProcess is private in API 13, so it is called through reflection.
+            val m = Shizuku::class.java.getDeclaredMethod(
+                "newProcess", Array<String>::class.java, Array<String>::class.java, String::class.java)
+            m.isAccessible = true
+            val p = m.invoke(null, arrayOf("sh", "-c", cmd), null, null) as Process
+            val out = p.inputStream.bufferedReader().readText()
+            if (p.waitFor() == 0) out else null
+        } catch (e: Exception) { null }
+    }
+
+    fun batteryTemp(c: Context): Float? {
+        val i = c.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return null
+        val t = i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1)
+        return if (t > 0) t / 10f else null
+    }
+
+    /** Hottest CPU sensor (type 0) reported by the thermal service. */
+    fun cpuTemp(): Float? {
+        val out = shell("dumpsys thermalservice") ?: return null
+        val current = out.substringAfter("Current temperatures from HAL", out)
+            .substringBefore("Current cooling devices")
+        return Regex("""mValue=([\d.]+), mType=0,""").findAll(current)
+            .mapNotNull { it.groupValues[1].toFloatOrNull() }
+            .filter { it > 0f && it < 150f }
+            .maxOrNull()
+    }
+
+    fun isTurbo(c: Context): Boolean =
+        Settings.System.getString(c.contentResolver, "power_mode") == "high"
+
+    /** True only if the setting reads back with the requested value. */
+    fun setTurbo(on: Boolean): Boolean {
+        val value = if (on) "high" else "middle"
+        shell("settings put system power_mode $value") ?: return false
+        return shell("settings get system power_mode")?.trim() == value
+    }
+}
